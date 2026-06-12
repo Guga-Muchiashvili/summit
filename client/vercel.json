@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://summit-api-seven.vercel.app/api/:path*" }
+  ]
+}
+
