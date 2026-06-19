@@ -57,7 +57,7 @@ export function Profile() {
   }
   async function connectGoogle() {
     if (!cal.data?.googleAvailable) { pushToast('Google ჯერ არ არის კონფიგურირებული — იხ. README'); return; }
-    window.location.href = '/api/calendar/auth';
+    window.location.href = (((import.meta as any).env?.VITE_API_BASE ?? '') as string) + '/api/calendar/auth';
   }
   async function disconnectGoogle() { await api.calendarDisconnect(); cal.reload(); }
   async function delReward(r: Reward) { await api.deleteReward(r.id); rk.reload(); }

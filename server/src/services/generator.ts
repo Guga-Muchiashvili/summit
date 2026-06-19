@@ -7,7 +7,13 @@ import {
   type Domain,
 } from '../content/pools.js';
 import { resourcesFor } from '../content/resources.js';
+import { dailyTopicFor, quizPoolFor } from '../content/dailytopics.js';
 import { hashSeed, rng, pick, dateKey, mondayOf } from '../periods.js';
+
+/** დომენი სახელით (fallback — პირველი). */
+export function domainByName(name: string): Domain {
+  return DOMAINS.find((d) => d.name === name) ?? DOMAINS[0];
+}
 
 function skillTask(scope: 'daily' | 'weekly' | 'monthly', r: () => number): { title: string; xp: number } {
   if (scope === 'monthly') return { title: pick(SKILLS_MONTHLY, r), xp: 150 };
@@ -88,7 +94,7 @@ export function buildTrack(domain: Domain, prev?: LearningTrack): LearningTrack 
     name: domain.name, level: 1, levelName: 'დამწყები', pct: 0, xpInLevel: 0, xpForLevel: 500,
     desc: domain.desc,
     reading: domain.reading.map((rd) => ({ id: randomUUID(), title: rd.title, sub: rd.sub, type: rd.type, done: false })),
-    quiz: { topic: domain.name, xpPerQ: 20, questions: domain.quiz },
+    quiz: { topic: domain.name, xpPerQ: 20, questions: quizPoolFor(domain.id, domain.quiz) },
     curriculum: domain.curriculum,
     actionPlan: buildActionPlan(domain),
     resources,
@@ -105,12 +111,11 @@ export function generateWeeklyLearning(weekKeyStr: string): Learning['weekly'] {
   return { periodKey: weekKeyStr, topic: t.topic, challenge: t.challenge };
 }
 
-export function generateDailyLearning(dayKeyStr: string, monthKeyStr: string, weeklyTopic = ''): Learning['daily'] {
-  const d = chooseMonthlyDomain(monthKeyStr);
-  const r = rng(hashSeed('dailytopic:' + dayKeyStr));
-  const pool = d.dailyTopics.filter((t) => !weeklyTopic || !t.includes(weeklyTopic));
-  const topic = pick(pool.length ? pool : d.dailyTopics, r);
-  const challenge = pick(CHALLENGE_POOLS.daily.physical, r).title;
+export function generateDailyLearning(dayKeyStr: string, domainName: string, weeklyTopic = ''): Learning['daily'] {
+  const d = domainByName(domainName);
+  const seed = hashSeed('dailytopic:' + dayKeyStr);
+  const topic = dailyTopicFor(d.id, d.dailyTopics, seed, weeklyTopic);
+  const challenge = pick(CHALLENGE_POOLS.daily.physical, rng(seed)).title;
   return { periodKey: dayKeyStr, topic, challenge };
 }
 
@@ -169,7 +174,7 @@ function goalDailyTask(goal: Goal, dayKeyStr: string): Task | null {
   return null; // simple goals — milestone checklist in Goals, no daily task
 }
 
-export function generateDailyTasks(goals: Goal[], dayKeyStr: string, monthKeyStr: string, prefs: Prefs): Task[] {
+export function generateDailyTasks(goals: Goal[], dayKeyStr: string, domainName: string, _prefs: Prefs): Task[] {
   const r = rng(hashSeed('daily:' + dayKeyStr));
   const blocks: Task[] = [];
 
@@ -185,9 +190,9 @@ export function generateDailyTasks(goals: Goal[], dayKeyStr: string, monthKeyStr
   blocks.push(mkTask({ title: ph.title, sub: 'დღის ფიზიკური გამოწვევა', cat: 'physical', xp: ph.xp }, 'daily', dayKeyStr, { kind: 'challenge' }));
   blocks.push(mkTask({ title: sk.title, sub: 'დღის უნარის გამოწვევა', cat: 'skill', xp: sk.xp }, 'daily', dayKeyStr, { kind: 'challenge' }));
 
-  // daily learning micro (study)
-  const dl = generateDailyLearning(dayKeyStr, monthKeyStr, '');
-  const d = chooseMonthlyDomain(monthKeyStr);
+  // daily learning micro (study) — შენი აქტიური თემიდან, ყოველდღე სხვა
+  const d = domainByName(domainName);
+  const dl = generateDailyLearning(dayKeyStr, domainName, '');
   blocks.push(mkTask({ title: 'სწავლა: ' + d.name, sub: dl.topic, cat: 'study', xp: 35 }, 'daily', dayKeyStr, { kind: 'learning' }));
 
   // დრო ავტომატურად აღარ ენიჭება — მომხმარებელი თვითონ ჩასვამ კალენდარში სასურველ დროზე.

@@ -52,11 +52,11 @@ export async function ensureCurrentPeriods(): Promise<void> {
       db.learning.track = buildTrack(chooseMonthlyDomain(mk), db.learning.track);
     }
     if (db.learning.weekly.periodKey !== wk) db.learning.weekly = generateWeeklyLearning(wk);
-    if (db.learning.daily.periodKey !== dk) db.learning.daily = generateDailyLearning(dk, mk, db.learning.weekly.topic);
+    if (db.learning.daily.periodKey !== dk) db.learning.daily = generateDailyLearning(dk, db.learning.monthly.domain, db.learning.weekly.topic);
 
     if (!hasTasks(db, 'monthly', mk)) db.tasks.push(...generateMonthlyTasks(db.goals, mk));
     if (!hasTasks(db, 'weekly', wk)) db.tasks.push(...generateWeeklyTasks(db.goals, wk));
-    if (!hasTasks(db, 'daily', dk)) db.tasks.push(...generateDailyTasks(db.goals, dk, mk, db.profile.prefs));
+    if (!hasTasks(db, 'daily', dk)) db.tasks.push(...generateDailyTasks(db.goals, dk, db.learning.monthly.domain, db.profile.prefs));
 
     prune(db, mk, wk, dk);
     db.state.lastMonthlyKey = mk; db.state.lastWeeklyKey = wk; db.state.lastDailyKey = dk;
@@ -79,11 +79,11 @@ export async function regenerateCurrentPlans(): Promise<void> {
     });
     db.learning.monthly = generateMonthlyLearning(mk);
     db.learning.weekly = generateWeeklyLearning(wk);
-    db.learning.daily = generateDailyLearning(dk, mk, db.learning.weekly.topic);
+    db.learning.daily = generateDailyLearning(dk, db.learning.monthly.domain, db.learning.weekly.topic);
     db.learning.track = buildTrack(chooseMonthlyDomain(mk), db.learning.track);
     db.tasks.push(...generateMonthlyTasks(db.goals, mk));
     db.tasks.push(...generateWeeklyTasks(db.goals, wk));
-    db.tasks.push(...generateDailyTasks(db.goals, dk, mk, db.profile.prefs));
+    db.tasks.push(...generateDailyTasks(db.goals, dk, db.learning.monthly.domain, db.profile.prefs));
   });
 }
 

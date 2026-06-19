@@ -6,7 +6,8 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { load, update, reset } from '../store.js';
 import { currentRankInfo, RANKS } from '../ranks.js';
-import { dateKey, weekKey, monthKey, dowNameKa, monthNameKa } from '../periods.js';
+import { dateKey, weekKey, monthKey, dowNameKa, monthNameKa, hashSeed } from '../periods.js';
+import { quizPoolFor, dailyQuiz } from '../content/dailytopics.js';
 import { ensureCurrentPeriods, regenerateCurrentPlans, runPenaltiesNow, removeGoalEvents } from '../scheduler/rollover.js';
 import { toggleTask } from '../services/tasks.js';
 import { addXp } from '../services/leveling.js';
@@ -302,6 +303,9 @@ api.get('/learning', async (_req, res) => {
     const dom = DOMAINS.find((d) => d.name === db.learning.monthly.domain);
     if (dom) { await update((d) => { d.learning.track.resources = resourcesFor(dom.id); return d; }); db = await load(); }
   }
+  // დღის ქვიზი — პულიდან დღის seed-ით არჩეული subset (ყოველდღე სხვა)
+  const dom = DOMAINS.find((d) => d.name === db.learning.monthly.domain);
+  if (dom) db.learning.track.quiz.questions = dailyQuiz(quizPoolFor(dom.id, dom.quiz), hashSeed('quiz:' + dateKey()), 5);
   res.json({
     track: db.learning.track, monthly: db.learning.monthly, weekly: db.learning.weekly, daily: db.learning.daily,
     quizDoneToday: db.state.lastQuizKey === dateKey(),
